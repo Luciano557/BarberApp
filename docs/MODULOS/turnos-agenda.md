@@ -12,6 +12,18 @@ de horario se rechazan y las repetidas usan la primera ocurrencia.
 Corrección validada localmente con tres pruebas unitarias Deno y `deno check` de
 las tres funciones. Sin migraciones ni despliegue de Edge Functions.
 
+Las funciones de Supabase se despliegan por separado de Git y Vercel. El
+listado, la cancelación y la reprogramación deben usar la misma versión del
+helper. Las pruebas en `supabase/tests/appointment-management_test.ts` ejercitan
+los tres handlers con un cliente simulado, incluyendo límites y propiedad.
+La fuente descargada de Supabase coincidía con la versión anterior al arreglo.
+
+Para repetir las pruebas de handlers se usa `deno test --no-lock
+--import-map=supabase/tests/appointment-import-map.json
+--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY
+supabase/tests/appointment-management_test.ts` desde la raíz. No escribe en
+Supabase. La comprobación del portal real requiere las funciones desplegadas.
+
 ## Estructura de pestañas
 
 BUILD 4A de Tareas (cambio local, sin despliegue): Turnos → Agenda conserva su carga/filtros de

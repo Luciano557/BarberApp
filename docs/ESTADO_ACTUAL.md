@@ -9,7 +9,8 @@ el instante del turno en la zona de la sucursal, con respaldo de organización.
 Se corrigió el desfase que deshabilitaba acciones antes del límite configurado.
 Tres pruebas unitarias y la verificación de tipos de las tres Edge Functions
 pasaron. Pendiente publicar las funciones y verificar el portal desplegado.
-
+Se agregaron cuatro pruebas de handlers con Supabase simulado. La fuente
+descargada de Supabase seguía en la versión anterior a la corrección.
 ## Portal cliente de reservas — UI y comportamiento
 
 Rediseño posterior implementado y validado: barbería protagonista, portada

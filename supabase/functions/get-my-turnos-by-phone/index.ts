@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
           cancelacion_limite_min: cancelMin,
           modificacion_limite_min: modMin,
         };
-      }).filter(t => t !== null);
+      }).filter((t: unknown) => t !== null);
 
     return new Response(JSON.stringify({ turnos: enriched }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
