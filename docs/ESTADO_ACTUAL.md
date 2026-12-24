@@ -1,6 +1,14 @@
 # Estado actual — Vittro
 
-Última actualización: 2026-11-05
+Última actualización: 2026-12-24
+
+## Portal cliente — antelación de turnos (corrección local)
+
+El listado, la cancelación y la reprogramación calculan la antelación desde
+el instante del turno en la zona de la sucursal, con respaldo de organización.
+Se corrigió el desfase que deshabilitaba acciones antes del límite configurado.
+Tres pruebas unitarias y la verificación de tipos de las tres Edge Functions
+pasaron. Pendiente publicar las funciones y verificar el portal desplegado.
 
 ## Portal cliente de reservas — UI y comportamiento
 

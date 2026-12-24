@@ -1,5 +1,12 @@
 # Decisiones de arquitectura y criterio — Vittro
 
+
+## Portal cliente — zona horaria de la antelación
+
+El listado y las escrituras de gestión comparan instantes usando la zona de
+la sucursal. Si falta, se usa la de la organización y luego Buenos Aires.
+Los límites de cancelación y reprogramación siguen siendo independientes y
+se leen de la configuración de la sucursal.
 ## 2026-11-05 — aliados: cuatro niveles por resultados
 
 El usuario fija 10/30/50/80% con 0/5/10/20 barberías calificadas. Se conserva

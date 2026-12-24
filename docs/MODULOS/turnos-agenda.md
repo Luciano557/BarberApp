@@ -1,5 +1,17 @@
 # Módulo: Turnos / Agenda
 
+## Antelación para gestionar turnos del cliente
+
+`get-my-turnos-by-phone`, `cancel-turno` y `reschedule-turno` comparten
+`_shared/appointment-time.ts`. La fecha y hora guardadas se interpretan en la
+zona de la sucursal, con respaldo de la organización y luego Buenos Aires.
+Cada acción aplica su límite de `agenda_config` para esa sucursal. El servidor
+vuelve a validar la antelación al escribir. Las horas inexistentes por cambios
+de horario se rechazan y las repetidas usan la primera ocurrencia.
+
+Corrección validada localmente con tres pruebas unitarias Deno y `deno check` de
+las tres funciones. Sin migraciones ni despliegue de Edge Functions.
+
 ## Estructura de pestañas
 
 BUILD 4A de Tareas (cambio local, sin despliegue): Turnos → Agenda conserva su carga/filtros de

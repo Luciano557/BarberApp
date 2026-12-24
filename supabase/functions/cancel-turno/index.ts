@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { canonicalPhoneOrNull } from "../_shared/phone.ts";
 import { formatMinutesToText } from "../_shared/formatMinutes.ts";
+import { appointmentMinutesUntil, appointmentTimezone } from "../_shared/appointment-time.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,20 +64,19 @@ Deno.serve(async (req) => {
       });
     }
 
-    const [orgRes, configRes] = await Promise.all([
+    const [orgRes, configRes, branchRes] = await Promise.all([
       supabase.from("organizations").select("timezone").eq("id", turno.organization_id).single(),
-      supabase.from("agenda_config").select("cancelacion_limite_min").eq("organization_id", turno.organization_id).eq("sucursal_id", turno.sucursal_id).single(),
+      supabase.from("agenda_config").select("cancelacion_limite_min").eq("organization_id", turno.organization_id).eq("sucursal_id", turno.sucursal_id).maybeSingle(),
+      supabase.from("sucursales").select("timezone").eq("organization_id", turno.organization_id).eq("id", turno.sucursal_id).single(),
     ]);
 
-    const timezone = orgRes.data?.timezone || "America/Argentina/Buenos_Aires";
+    if (orgRes.error || configRes.error || branchRes.error) throw orgRes.error || configRes.error || branchRes.error;
+    const timezone = appointmentTimezone(branchRes.data?.timezone, orgRes.data?.timezone);
     const limiteMin = (configRes.data as any)?.cancelacion_limite_min ?? 120;
 
-    const nowInTz = new Date().toLocaleString("en-US", { timeZone: timezone });
-    const nowDate = new Date(nowInTz);
-    const turnoDateTime = new Date(`${turno.fecha}T${turno.hora_inicio}`);
-    const minutesUntil = (turnoDateTime.getTime() - nowDate.getTime()) / 60000;
+    const minutesUntil = appointmentMinutesUntil(turno.fecha, turno.hora_inicio, timezone, Date.now());
 
-    if (minutesUntil <= 0) {
+    if (!Number.isFinite(minutesUntil) || minutesUntil <= 0) {
       return new Response(JSON.stringify({ error: "Cannot cancel a past turno" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

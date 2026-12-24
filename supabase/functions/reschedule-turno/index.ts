@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { formatMinutesToText } from "../_shared/formatMinutes.ts";
 import { canonicalPhoneOrNull } from "../_shared/phone.ts";
+import { appointmentInstantMs, appointmentMinutesUntil, appointmentTimezone } from "../_shared/appointment-time.ts";
 import {
   findConflictingTurnos,
   isBlockedByBloqueo,
@@ -22,23 +23,6 @@ function minutesToTime(m: number): string {
   const h = Math.floor(m / 60);
   const min = m % 60;
   return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
-}
-
-function slotInstantMs(fecha: string, hora: string, tz: string): number {
-  const [Y, M, D] = fecha.split("-").map(Number);
-  const [h, m] = hora.split(":").map(Number);
-  const utcGuess = Date.UTC(Y, M - 1, D, h, m);
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz, hour12: false,
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit",
-  });
-  const parts = Object.fromEntries(fmt.formatToParts(new Date(utcGuess)).map((p) => [p.type, p.value]));
-  let hh = +parts.hour;
-  if (hh === 24) hh = 0;
-  const asTzMs = Date.UTC(+parts.year, +parts.month - 1, +parts.day, hh, +parts.minute);
-  const offset = asTzMs - utcGuess;
-  return utcGuess - offset;
 }
 
 Deno.serve(async (req) => {
@@ -99,12 +83,15 @@ Deno.serve(async (req) => {
 
     const [configRes, servicioRes, orgRes, sucRes] = await Promise.all([
       supabase.from("agenda_config").select("modificacion_limite_min, buffer_antes_min, buffer_despues_min, duracion_base_min, anticipacion_minima_reserva_min")
-        .eq("organization_id", turno.organization_id).eq("sucursal_id", turno.sucursal_id).single(),
+        .eq("organization_id", turno.organization_id).eq("sucursal_id", turno.sucursal_id).maybeSingle(),
       supabase.from("servicios").select("duracion_min").eq("id", turno.servicio_id).single(),
       supabase.from("organizations").select("timezone").eq("id", turno.organization_id).single(),
-      supabase.from("sucursales").select("timezone, deleted_at, activa").eq("id", turno.sucursal_id).single(),
+      supabase.from("sucursales").select("timezone, deleted_at, activa").eq("organization_id", turno.organization_id).eq("id", turno.sucursal_id).single(),
     ]);
 
+    if (configRes.error || orgRes.error || sucRes.error || servicioRes.error) {
+      throw configRes.error || orgRes.error || sucRes.error || servicioRes.error;
+    }
     if (!sucRes.data || (sucRes.data as any).deleted_at || (sucRes.data as any).activa === false) {
       return new Response(JSON.stringify({ error: "Sucursal no disponible" }), {
         status: 404,
@@ -112,16 +99,14 @@ Deno.serve(async (req) => {
       });
     }
 
-    const timezone = sucRes.data?.timezone || orgRes.data?.timezone || "America/Argentina/Buenos_Aires";
+    const timezone = appointmentTimezone(sucRes.data?.timezone, orgRes.data?.timezone);
     const limiteMin = (configRes.data as any)?.modificacion_limite_min ?? 120;
     const duracion = servicioRes.data?.duracion_min || configRes.data?.duracion_base_min || 30;
 
-    const nowInTz = new Date().toLocaleString("en-US", { timeZone: timezone });
-    const nowDate = new Date(nowInTz);
-    const originalDateTime = new Date(`${turno.fecha}T${turno.hora_inicio}`);
-    const minutesUntilOriginal = (originalDateTime.getTime() - nowDate.getTime()) / 60000;
+    const nowMs = Date.now();
+    const minutesUntilOriginal = appointmentMinutesUntil(turno.fecha, turno.hora_inicio, timezone, nowMs);
 
-    if (minutesUntilOriginal <= 0) {
+    if (!Number.isFinite(minutesUntilOriginal) || minutesUntilOriginal <= 0) {
       return new Response(JSON.stringify({ error: "Cannot reschedule a past turno" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -139,9 +124,9 @@ Deno.serve(async (req) => {
     }
 
     const antMin = Number((configRes.data as any)?.anticipacion_minima_reserva_min ?? 30);
-    const newSlotMs = slotInstantMs(nueva_fecha, nueva_hora_inicio, timezone);
-    const cutoffMs = Date.now() + antMin * 60000;
-    if (newSlotMs < cutoffMs) {
+    const newSlotMs = appointmentInstantMs(nueva_fecha, nueva_hora_inicio, timezone);
+    const cutoffMs = nowMs + antMin * 60000;
+    if (!Number.isFinite(newSlotMs) || newSlotMs <= nowMs || newSlotMs < cutoffMs) {
       return new Response(JSON.stringify({
         error: "slot_too_soon",
         message: "Este horario ya no está disponible. Elegí un turno con mayor anticipación.",
