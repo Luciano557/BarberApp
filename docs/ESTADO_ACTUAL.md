@@ -2,15 +2,15 @@
 
 Última actualización: 2026-12-24
 
-## Portal cliente — antelación de turnos (corrección local)
+## Portal cliente — antelación de turnos
 
 El listado, la cancelación y la reprogramación calculan la antelación desde
 el instante del turno en la zona de la sucursal, con respaldo de organización.
 Se corrigió el desfase que deshabilitaba acciones antes del límite configurado.
-Tres pruebas unitarias y la verificación de tipos de las tres Edge Functions
-pasaron. Pendiente publicar las funciones y verificar el portal desplegado.
-Se agregaron cuatro pruebas de handlers con Supabase simulado. La fuente
-descargada de Supabase seguía en la versión anterior a la corrección.
+Tres pruebas unitarias, cuatro pruebas de handlers con Supabase simulado y
+la verificación de tipos pasaron. Las fuentes descargadas de las tres Edge
+Functions activas coinciden con `main`, incluido el helper de horario.
+Queda la comprobación del portal con una reserva real.
 ## Portal cliente de reservas — UI y comportamiento
 
 Rediseño posterior implementado y validado: barbería protagonista, portada

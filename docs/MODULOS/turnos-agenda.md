@@ -9,14 +9,17 @@ Cada acción aplica su límite de `agenda_config` para esa sucursal. El servidor
 vuelve a validar la antelación al escribir. Las horas inexistentes por cambios
 de horario se rechazan y las repetidas usan la primera ocurrencia.
 
-Corrección validada localmente con tres pruebas unitarias Deno y `deno check` de
-las tres funciones. Sin migraciones ni despliegue de Edge Functions.
+Corrección validada con tres pruebas unitarias Deno y `deno check` de las tres
+funciones. Sin migraciones.
 
 Las funciones de Supabase se despliegan por separado de Git y Vercel. El
 listado, la cancelación y la reprogramación deben usar la misma versión del
 helper. Las pruebas en `supabase/tests/appointment-management_test.ts` ejercitan
 los tres handlers con un cliente simulado, incluyendo límites y propiedad.
-La fuente descargada de Supabase coincidía con la versión anterior al arreglo.
+Las fuentes descargadas de las funciones activas y sus helpers coinciden con
+`main`. La versión anterior descargada reproducía el fallo de zona de sucursal.
+Verificación en Supabase el 2026-12-24, con versiones activas 70 del listado,
+97 de cancelación y 99 de reprogramación.
 
 Para repetir las pruebas de handlers se usa `deno test --no-lock
 --import-map=supabase/tests/appointment-import-map.json
